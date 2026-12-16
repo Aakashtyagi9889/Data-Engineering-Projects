@@ -1,5 +1,5 @@
+%md
 # E-Commerce Data Engineering Project
-
 ## Overview
 
 An end-to-end data engineering pipeline that ingests, transforms, and serves e-commerce data (customers, orders, products, and order items) for analytics and reporting. The project follows a **Medallion Architecture** (Bronze → Silver → Gold) built on Databricks with Delta Lake.
@@ -26,9 +26,9 @@ Source Systems (APIs / CSV / CDC)
 
 | Layer | Purpose | Example Tables |
 |-------|---------|-----------------|
-| **Bronze** | Raw, immutable ingestion of source data as-is | `bronze.orders_raw`, `bronze.customers_raw`, `bronze.products_raw` |
-| **Silver** | Deduplicated, validated, and conformed data with SCD Type 2 history | `silver.orders`, `silver.customers`, `silver.order_items` |
-| **Gold** | Business-level aggregates for analytics | `gold.daily_revenue`, `gold.customer_lifetime_value`, `gold.top_products` |
+| **Bronze** | Raw, immutable ingestion of source data as-is | `ecommerce.bronze.brz_brands`, `brz_calender`, `brz_category`, `brz_customers`, `brz_order_items`, `brz_products` |
+| **Silver** | Deduplicated, validated, and conformed data | `ecommerce.silver.slv_brands`, `slv_calender`, `slv_category`, `slv_customers`, `slv_order_items`, `slv_products` |
+| **Gold** | Business-level aggregates for analytics | `ecommerce.gold.gld_fact_order_items`, `gld_dim_customers`, `gld_dim_date`, `gld_dim_products`, `fact_transactions_denorm` (view) |
 
 ## Key Features
 
@@ -68,18 +68,23 @@ Data-Engineering-Projects/
 ### Sample Gold Queries
 
 ```sql
--- Daily revenue trend
-SELECT order_date, SUM(total_amount) AS revenue, COUNT(DISTINCT order_id) AS orders
-FROM gold.daily_revenue
-GROUP BY order_date
-ORDER BY order_date DESC;
+-- Daily revenue trend (view has date, order id, and amounts denormalized)
+SELECT transaction_date,
+       SUM(net_amount) AS revenue,
+       COUNT(DISTINCT transaction_id) AS orders
+FROM ecommerce.gold.fact_transactions_denorm
+GROUP BY transaction_date
+ORDER BY transaction_date DESC;
 
--- Top 10 products by revenue
-SELECT product_name, SUM(quantity * unit_price) AS revenue
-FROM gold.top_products
-GROUP BY product_name
+-- Top 10 products by revenue (join fact to product dim for names)
+SELECT p.sku, p.category_name, p.brand_name,
+       SUM(f.quantity * f.unit_price) AS revenue
+FROM ecommerce.gold.gld_fact_order_items f
+JOIN ecommerce.gold.gld_dim_products p ON f.product_id = p.product_id
+GROUP BY p.sku, p.category_name, p.brand_name
 ORDER BY revenue DESC
 LIMIT 10;
+```
 
 ## Requirements
 
