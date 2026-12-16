@@ -60,10 +60,13 @@ Data-Engineering-Projects/
 
 ### Core Entities
 
-- **customers**: customer_id, name, email, address, signup_date
-- **products**: product_id, name, category, price, stock_qty
-- **orders**: order_id, customer_id, order_date, status, total_amount
-- **order_items**: order_item_id, order_id, product_id, quantity, unit_price
+- **customers**: customer_id, phone, city, state, region, country, country_code
+- **products**: product_id, sku, category_name, brand_name, color, size, material, rating_count
+- **order_items** (fact): order_id, order_ts, customer_id, item_seq, product_id, quantity, unit_price, discount_pct, tax_amount, channel, coupon_code
+- **brands / category**: brand_code, brand_name / category_code, category_name
+- **calendar**: date_id, date, year, month_name, day_name, quarter, is_weekend 
+
+> Note: there is no separate `orders` table — order-level fields (`order_id`, `order_ts`) live on `order_items` and surface in the gold layer as `transaction_id` / `transaction_date`.
 
 ### Sample Gold Queries
 
